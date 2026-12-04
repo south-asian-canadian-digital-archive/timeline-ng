@@ -9,7 +9,9 @@
   },
   "homepage": "https://github.com/NUKnightLab/timeline-ng#readme",
   "bugs": "https://github.com/NUKnightLab/timeline-ng/issues",
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -23,7 +25,8 @@
     "./styles.css": "./dist/styles.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "scripts": {
     "build": "vite build",
@@ -36,7 +39,7 @@
     "svelte": "^5.0.0"
   },
   "dependencies": {
-    "@knight-lab/timeline-ng-core": "workspace:*",
+    "@knight-lab/timeline-ng-core": "0.5.0",
     "dompurify": "^3.2.0"
   },
   "devDependencies": {
