@@ -36,6 +36,12 @@
     fontPairing?: FontPairingId;
     initialIndex?: number;
     autofocus?: boolean;
+    /** Navigator zoom factor on load: 1 shows the whole range, 3 a third of it, starting at the first event. */
+    initialZoom?: number;
+    /** Called with the index of the slide on show, on load and after every move. */
+    onslide?: (index: number) => void;
+    /** Where prev (-1) and next (1) go from a slide; -1 for nowhere. Defaults to the neighbouring slide. */
+    step?: (index: number, direction: 1 | -1) => number;
   }
 
   let {
@@ -48,7 +54,12 @@
     fontPairing,
     initialIndex = 0,
     autofocus = false,
+    initialZoom = 1,
+    onslide,
+    step,
   }: Props = $props();
+
+  const backdropOf = (event: TLEvent) => (event as TLEvent & { backdrop?: string }).backdrop;
 
   const slides: TLEvent[] = $derived.by(() => {
     const evs = reverseOrder ? [...timeline.events].reverse() : timeline.events;
@@ -69,6 +80,10 @@
     }
     const clamped = Math.max(0, Math.min(activeIndex, slides.length - 1));
     if (clamped !== activeIndex) activeIndex = clamped;
+  });
+  $effect(() => {
+    const index = activeIndex;
+    untrack(() => onslide?.(index));
   });
   let prevIndex = $state<number | null>(null);
   let direction = $state<'forward' | 'backward' | 'none'>('none');
@@ -110,8 +125,12 @@
     activeIndex = index;
   }
 
-  const isFirst: boolean = $derived(activeIndex === 0);
-  const isLast: boolean = $derived(activeIndex === slides.length - 1);
+  function stepFrom(direction: 1 | -1): number {
+    return step ? step(activeIndex, direction) : activeIndex + direction;
+  }
+
+  const isFirst: boolean = $derived(stepFrom(-1) < 0);
+  const isLast: boolean = $derived(stepFrom(1) >= slides.length || stepFrom(1) < 0);
 
   // TimeNav always plots events chronologically (oldest→newest, left→right) — the
   // date axis itself never flips. The stage's own slide order does flip when
@@ -168,8 +187,8 @@
     // the player's arrow-key navigation for no reason.
     const slideEl = (e.target as HTMLElement | null)?.closest<HTMLElement>('.tl-slide');
     if (slideEl && slideEl.scrollHeight > slideEl.clientHeight) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goTo(activeIndex + 1); sectionEl?.focus(); }
-    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); goTo(activeIndex - 1); sectionEl?.focus(); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goTo(stepFrom(1)); sectionEl?.focus(); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); goTo(stepFrom(-1)); sectionEl?.focus(); }
   }
 
   let sectionEl: HTMLElement;
@@ -222,12 +241,12 @@
   // focus anchor for step navigation, so it can't be left stranded on a link that
   // doesn't exist on the new slide.
   function handlePrevClick() {
-    goTo(activeIndex - 1);
+    goTo(stepFrom(-1));
     sectionEl?.focus();
   }
 
   function handleNextClick() {
-    goTo(activeIndex + 1);
+    goTo(stepFrom(1));
     sectionEl?.focus();
   }
 </script>
@@ -278,6 +297,18 @@
     {/if}
 
     {#each slides as event, i}
+      {@const backdrop = backdropOf(event)}
+      {#if backdrop && Math.abs(i - activeIndex) <= 1}
+        <div
+          class="tl-player__backdrop"
+          class:tl-player__backdrop--active={i === activeIndex}
+          style="background-image: url({JSON.stringify(backdrop)});"
+          aria-hidden="true"
+        ></div>
+      {/if}
+    {/each}
+
+    {#each slides as event, i}
       <SlideContent
         {event}
         active={i === activeIndex}
@@ -300,6 +331,7 @@
     onstart={() => goTo(0)}
     onend={() => goTo(slides.length - 1)}
     bind:height={navHeight}
+    {initialZoom}
   />
 </section>
 
@@ -324,6 +356,21 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+  }
+
+  .tl-player__backdrop {
+    position: absolute;
+    inset: -3rem;
+    background-size: cover;
+    background-position: center;
+    filter: blur(var(--tl-backdrop-blur, 28px));
+    opacity: 0;
+    transition: opacity var(--tl-transition-speed) ease;
+    pointer-events: none;
+  }
+
+  .tl-player__backdrop--active {
+    opacity: var(--tl-backdrop-opacity, 0.35);
   }
 
   .tl-player__btn {

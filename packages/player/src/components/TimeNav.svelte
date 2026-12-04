@@ -23,9 +23,10 @@
     onstart?: () => void;
     onend?: () => void;
     height?: number;
+    initialZoom?: number;
   }
 
-  let { timeline, activeIndex, language = 'en', compact = false, minimal = false, chrome = 'standard', onnavigate, onstart, onend, height = $bindable(0) }: Props = $props();
+  let { timeline, activeIndex, language = 'en', compact = false, minimal = false, chrome = 'standard', onnavigate, onstart, onend, height = $bindable(0), initialZoom = 1 }: Props = $props();
 
   const tl = $derived(getLocale(language));
 
@@ -51,7 +52,8 @@
    * not smaller still.
    */
   const TRACK_AREA    = 28;
-  const MAX_ROWS      = 3;
+  const MAX_ROWS      = 13;
+  const COMPACT_ROWS  = 3;
   const LABEL_MAX_PX  = 130;
   const LABEL_GAP_PX  = 6;
   const SHIFT_MAX_PX  = 80;
@@ -583,7 +585,7 @@
 
     if (hasUserAdjustedRows) return;
     if (priorSignature === null || priorSignature !== signature) {
-      displayRows = isCompact ? 0 : Math.max(1, groupThresholdRows, needed);
+      displayRows = isCompact ? Math.min(COMPACT_ROWS, needed) : Math.max(1, groupThresholdRows, needed);
     }
   });
 
@@ -857,6 +859,16 @@
     btn.style.setProperty('--hover-shift', `${Math.round(shift)}px`);
   }
 
+  let _initialZoomDone = false;
+  $effect(() => {
+    if (_initialZoomDone || initialZoom <= 1 || baseEvents.length === 0) return;
+    _initialZoomDone = true;
+    const range = Math.max(MIN_RANGE, 100 / initialZoom);
+    const first = Math.min(...baseEvents.map(e => e.dataPct));
+    viewStart = Math.max(0, Math.min(100 - range, first - range * 0.04));
+    viewEnd = viewStart + range;
+  });
+
   // When activeIndex changes, pan viewport so the active marker is visible
   let _panAnimId: number | null = null;
   $effect(() => {
@@ -1019,6 +1031,7 @@
           {x1} {y1} {x2} {y2}
           class="tl-nav__leader"
           class:tl-nav__leader--active={ev.index === activeIndex}
+          data-id={ev.event.unique_id}
         />
       {/each}
     </svg>
@@ -1031,6 +1044,7 @@
         class:tl-nav__label--active={isActive}
         style="left: {ev.labelCenterPct}%; top: {absRowCenterY(ev)}px; --tl-nav-label-z: {positioned.length - ev.dateRank};"
         data-nav-index={ev.index}
+        data-id={ev.event.unique_id}
         aria-current={isActive ? 'true' : undefined}
         aria-label={ev.ariaLabel}
         onpointerdown={(e) => e.stopPropagation()}
@@ -1064,6 +1078,7 @@
           <button
             class="tl-nav__dot"
             class:tl-nav__dot--active={ev.index === activeIndex}
+            data-id={ev.event.unique_id}
             style="left: {ev.screenPct}%;"
             tabindex={isControl ? 0 : -1}
             aria-hidden={isControl ? undefined : 'true'}
@@ -1083,6 +1098,7 @@
           <button
             class="tl-nav__span-bar"
             class:tl-nav__span-bar--active={ev.index === activeIndex}
+            data-id={ev.event.unique_id}
             style="left: {ev.screenStartPct}%; width: {bracketWidthPct(ev.screenWidthPct!)};"
             tabindex={isControl ? 0 : -1}
             aria-hidden={isControl ? undefined : 'true'}

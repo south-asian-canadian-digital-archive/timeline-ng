@@ -19,7 +19,7 @@
 @import './contrast.css';
 
 /* ── Timeline NG — Design Tokens ─────────────────────────────────────────── */
-:root {
+:root, :host {
   --tl-font-heading: system-ui, sans-serif;
   --tl-font-body: system-ui, sans-serif;
 
@@ -62,7 +62,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root, :host {
     --tl-color-bg: #1a1a1a;
     --tl-color-surface: #2a2a2a;
     --tl-color-text: #f0f0f0;
