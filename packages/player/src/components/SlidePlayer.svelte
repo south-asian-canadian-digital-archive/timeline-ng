@@ -38,6 +38,8 @@
     autofocus?: boolean;
     /** Navigator zoom factor on load: 1 shows the whole range, 3 a third of it, starting at the first event. */
     initialZoom?: number;
+    /** Most label rows the navigator may open to. */
+    maxRows?: number;
     /** Called with the index of the slide on show, on load and after every move. */
     onslide?: (index: number) => void;
     /** Where prev (-1) and next (1) go from a slide; -1 for nowhere. Defaults to the neighbouring slide. */
@@ -55,6 +57,7 @@
     initialIndex = 0,
     autofocus = false,
     initialZoom = 1,
+    maxRows,
     onslide,
     step,
   }: Props = $props();
@@ -332,6 +335,7 @@
     onend={() => goTo(slides.length - 1)}
     bind:height={navHeight}
     {initialZoom}
+    {maxRows}
   />
 </section>
 

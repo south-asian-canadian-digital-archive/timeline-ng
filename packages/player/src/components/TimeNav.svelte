@@ -24,9 +24,11 @@
     onend?: () => void;
     height?: number;
     initialZoom?: number;
+    /** Most label rows the drawer may open to; capped at MAX_ROWS. */
+    maxRows?: number;
   }
 
-  let { timeline, activeIndex, language = 'en', compact = false, minimal = false, chrome = 'standard', onnavigate, onstart, onend, height = $bindable(0), initialZoom = 1 }: Props = $props();
+  let { timeline, activeIndex, language = 'en', compact = false, minimal = false, chrome = 'standard', onnavigate, onstart, onend, height = $bindable(0), initialZoom = 1, maxRows = Infinity }: Props = $props();
 
   const tl = $derived(getLocale(language));
 
@@ -53,6 +55,7 @@
    */
   const TRACK_AREA    = 28;
   const MAX_ROWS      = 13;
+  const rowLimit = $derived(Math.max(1, Math.min(MAX_ROWS, Math.floor(maxRows))));
   const COMPACT_ROWS  = 3;
   const LABEL_MAX_PX  = 130;
   const LABEL_GAP_PX  = 6;
@@ -541,7 +544,7 @@
     if (baseEvents.length === 0) return { maxLabelRows: Math.max(1, groupThresholdRows) };
     const halfPct = (LABEL_MAX_PX / 2) / timelineWidth * 100;
     const gapPct  = LABEL_GAP_PX    / timelineWidth * 100;
-    const rowRight: number[] = new Array(MAX_ROWS).fill(-Infinity);
+    const rowRight: number[] = new Array(rowLimit).fill(-Infinity);
     // Rows needed for the ungrouped fallback layout — computed unconditionally
     // (even when grouped) so we know how far the drawer can shrink before
     // dropping below one row per group.
@@ -549,7 +552,7 @@
     for (const ev of [...baseEvents].sort((a, b) => a.dataPct - b.dataPct)) {
       const pos = Math.max(halfPct, Math.min(100 - halfPct, ev.dataPct));
       let placed = false;
-      for (let row = 0; row < MAX_ROWS; row++) {
+      for (let row = 0; row < rowLimit; row++) {
         if (rowRight[row] + gapPct <= pos - halfPct) {
           rowRight[row] = pos + halfPct;
           maxLabelRows = Math.max(maxLabelRows, row + 1);
@@ -557,7 +560,7 @@
           break;
         }
       }
-      if (!placed) maxLabelRows = MAX_ROWS;
+      if (!placed) maxLabelRows = rowLimit;
     }
     maxLabelRows = Math.max(maxLabelRows, groupThresholdRows);
     return { maxLabelRows };
